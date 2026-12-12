@@ -136,6 +136,7 @@ object SistemaSeguridad {
 
     private val tickConsulta = object : Runnable {
         override fun run() {
+            evaluarHorarioAutomatico()
             consultarAhora()
             main.postDelayed(this, INTERVALO_CONSULTA_MS)
         }
@@ -239,8 +240,12 @@ object SistemaSeguridad {
     private fun evaluar(l: ThingSpeakApi.Lectura) {
         if (!armado) return
         val vib = l.vibracionG
-        if (vib != null && vib >= Preferencias.umbralVibracionG) alVibrar(l, vib)
-        if (l.magnetico == 1) alAbrirse(l)
+        if (vib != null && vib >= Preferencias.umbralVibracionG && Preferencias.tieneDispositivoTipo("VIBRACION")) {
+            alVibrar(l, vib)
+        }
+        if (l.magnetico == 1 && Preferencias.tieneDispositivoTipo("MAGNETICO")) {
+            alAbrirse(l)
+        }
     }
 
     private fun alVibrar(l: ThingSpeakApi.Lectura, vib: Double) {
@@ -494,4 +499,25 @@ object SistemaSeguridad {
     }
 
     private fun t(id: Int, vararg args: Any): String = app.getString(id, *args)
+
+    private var ultimoMinutoEvaluado = -1
+
+    fun evaluarHorarioAutomatico() {
+        if (!Preferencias.horariosActivos) return
+
+        val ahora = java.util.Calendar.getInstance()
+        val minutoActual = ahora.get(java.util.Calendar.HOUR_OF_DAY) * 60 + ahora.get(java.util.Calendar.MINUTE)
+        if (minutoActual == ultimoMinutoEvaluado) return // Evita repetir en el mismo minuto
+        ultimoMinutoEvaluado = minutoActual
+
+        // Calendar.DAY_OF_WEEK (domingo = 1) -> índice (lunes = 0 ... domingo = 6)
+        val indiceHoy = (ahora.get(java.util.Calendar.DAY_OF_WEEK) + 5) % 7
+        val hoyActivo = (Preferencias.diasMascara and (1 shl indiceHoy)) != 0
+        if (!hoyActivo) return
+
+        when (minutoActual) {
+            Preferencias.minutosArmar -> if (!armado) armar()
+            Preferencias.minutosDesarmar -> if (armado) desarmar()
+        }
+    }
 }

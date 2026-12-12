@@ -173,6 +173,7 @@ class PantallaFunciones : AppCompatActivity() {
             .putInt(KEY_HORA_DESARMAR, minutosDesarmar)
             .putInt(KEY_DIAS, diasMascara)
             .apply()
+        SistemaSeguridad.evaluarHorarioAutomatico()
     }
 
     private fun configurarHorarios() {

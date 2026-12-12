@@ -131,7 +131,7 @@ class PantallaDispositivos : AppCompatActivity() {
         configurarSpinner()
         configurarHoja()
         onBackPressedDispatcher.addCallback(this, atrasHoja)
-
+        cargarDispositivos()
         renderLista()
     }
 
@@ -349,12 +349,14 @@ class PantallaDispositivos : AppCompatActivity() {
             existente.nombre = nombre
             existente.ubicacion = ubicacion
             existente.conexion = conexion
+            guardarDispositivos()
             renderLista()
             cerrarHoja()
         } else {
             dispositivos.add(
                 Dispositivo(Tipo.values()[spTipo.selectedItemPosition], nombre, ubicacion, conexion)
             )
+            guardarDispositivos()
             renderLista()
             cerrarHoja()
             scroll.postDelayed({ scroll.fullScroll(View.FOCUS_DOWN) }, 300)
@@ -370,6 +372,7 @@ class PantallaDispositivos : AppCompatActivity() {
             .setNegativeButton(R.string.accion_cancelar, null)
             .setPositiveButton(R.string.accion_eliminar_confirmar) { _, _ ->
                 dispositivos.remove(d)
+                guardarDispositivos()
                 renderLista()
                 cerrarHoja()
                 Toast.makeText(this, R.string.toast_eliminado, Toast.LENGTH_SHORT).show()
@@ -502,5 +505,38 @@ class PantallaDispositivos : AppCompatActivity() {
 
     private fun avisoProximamente() {
         Toast.makeText(this, R.string.proximamente, Toast.LENGTH_SHORT).show()
+    }
+
+    private fun guardarDispositivos() {
+        val array = org.json.JSONArray()
+        dispositivos.forEach { d ->
+            val obj = org.json.JSONObject().apply {
+                put("tipo", d.tipo.name)
+                put("nombre", d.nombre)
+                put("ubicacion", d.ubicacion)
+                put("conexion", d.conexion.name)
+            }
+            array.put(obj)
+        }
+        Preferencias.dispositivosJson = array.toString()
+    }
+
+    private fun cargarDispositivos() {
+        val raw = Preferencias.dispositivosJson ?: return
+        try {
+            val array = org.json.JSONArray(raw)
+            dispositivos.clear()
+            for (i in 0 until array.length()) {
+                val obj = array.getJSONObject(i)
+                dispositivos.add(
+                    Dispositivo(
+                        Tipo.valueOf(obj.getString("tipo")),
+                        obj.getString("nombre"),
+                        obj.getString("ubicacion"),
+                        Conexion.valueOf(obj.getString("conexion"))
+                    )
+                )
+            }
+        } catch (_: Exception) { }
     }
 }
