@@ -11,6 +11,13 @@ object Preferencias {
 
     private lateinit var ajustes: SharedPreferences
     private lateinit var estado: SharedPreferences
+    private const val NOMBRE_PREFS = "SixSensePrefs"
+    private const val KEY_PIN = "pin_seguridad"
+    private const val KEY_CONTRASENA = "contrasena_seguridad"
+
+    private const val PIN_DEFECTO = "1234"
+    private const val CONTRASENA_DEFECTO = "admin123"
+
 
     fun iniciar(context: Context) {
         val app = context.applicationContext
@@ -36,4 +43,24 @@ object Preferencias {
 
     val notifAlertas: Boolean
         get() = ajustes.getBoolean("notif_alertas", true)
+
+    fun guardarPin(context: Context, nuevoPin: String) {
+        val prefs = context.getSharedPreferences(NOMBRE_PREFS, Context.MODE_PRIVATE)
+        prefs.edit().putString(KEY_PIN, nuevoPin).apply()
+    }
+
+    fun obtenerPin(context: Context): String {
+        val prefs = context.getSharedPreferences(NOMBRE_PREFS, Context.MODE_PRIVATE)
+        return prefs.getString(KEY_PIN, PIN_DEFECTO) ?: PIN_DEFECTO
+    }
+
+    fun guardarContrasena(context: Context, nuevaContrasena: String) {
+        val prefs = context.getSharedPreferences(NOMBRE_PREFS, Context.MODE_PRIVATE)
+        prefs.edit().putString(KEY_CONTRASENA, nuevaContrasena).apply()
+    }
+
+    fun obtenerContrasena(context: Context): String {
+        val prefs = context.getSharedPreferences(NOMBRE_PREFS, Context.MODE_PRIVATE)
+        return prefs.getString(KEY_CONTRASENA, CONTRASENA_DEFECTO) ?: CONTRASENA_DEFECTO
+    }
 }

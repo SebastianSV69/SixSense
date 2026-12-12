@@ -179,10 +179,34 @@ class PantallaBloqueo : AppCompatActivity() {
 
     private fun desbloquear() {
         if (!credencialCompleta()) return
-        // TODO: validar el PIN / contraseña reales (por ahora cualquier credencial completa pasa)
-        startActivity(Intent(this, PantallaPrincipal::class.java))
-        finish()
+
+        val esValido = if (modoPin) {
+            pin.toString() == Preferencias.obtenerPin(this)
+        } else {
+            etContrasena.text.toString() == Preferencias.obtenerContrasena(this)
+        }
+
+        if (esValido) {
+            startActivity(Intent(this, PantallaPrincipal::class.java))
+            finish()
+        } else {
+            android.widget.Toast.makeText(
+                this,
+                if (modoPin) "PIN incorrecto" else "Contraseña incorrecta",
+                android.widget.Toast.LENGTH_SHORT
+            ).show()
+
+            // Limpia lo ingresado y reinicia puntos/botón usando tus propias funciones
+            if (modoPin) {
+                pin.clear()
+                actualizarPuntos()
+            } else {
+                etContrasena.text?.clear()
+            }
+            actualizarBoton()
+        }
     }
+
 
     private companion object {
         const val NOMBRE_USUARIO = "Alex"   // TODO: tomar del usuario registrado
