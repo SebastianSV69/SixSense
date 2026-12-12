@@ -3,6 +3,7 @@ package com.example.sixsense
 import android.content.Context
 import android.graphics.Typeface
 import android.os.Bundle
+import android.view.View
 import android.widget.RadioButton
 import android.widget.SeekBar
 import android.widget.TextView
@@ -79,6 +80,62 @@ class PantallaAjustes : AppCompatActivity() {
         configurarUmbrales()
         configurarUnidades()
         configurarNotificaciones()
+        configurarUsuario()
+    }
+
+    // =====================================================================
+    // Usuario / Cambiar PIN
+    // =====================================================================
+
+    private fun configurarUsuario() {
+        findViewById<View>(R.id.cardUsuario).setOnClickListener {
+            mostrarDialogoCambiarPin()
+        }
+    }
+
+    private fun mostrarDialogoCambiarPin() {
+        val layout = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            setPadding(50, 40, 50, 10)
+        }
+
+        val inputActual = android.widget.EditText(this).apply {
+            hint = "PIN actual (4 dígitos)"
+            inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD
+            filters = arrayOf(android.text.InputFilter.LengthFilter(4))
+        }
+
+        val inputNuevo = android.widget.EditText(this).apply {
+            hint = "Nuevo PIN (4 dígitos)"
+            inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD
+            filters = arrayOf(android.text.InputFilter.LengthFilter(4))
+        }
+
+        layout.addView(inputActual)
+        layout.addView(inputNuevo)
+
+        AlertDialog.Builder(this)
+            .setTitle("Cambiar contraseña")
+            .setView(layout)
+            .setPositiveButton("Guardar") { _, _ ->
+                val actual = inputActual.text.toString()
+                val nuevo = inputNuevo.text.toString()
+
+                when {
+                    actual != Preferencias.pinSeguridad -> {
+                        android.widget.Toast.makeText(this, "El PIN actual es incorrecto", android.widget.Toast.LENGTH_SHORT).show()
+                    }
+                    nuevo.length != 4 -> {
+                        android.widget.Toast.makeText(this, "El nuevo PIN debe tener 4 dígitos", android.widget.Toast.LENGTH_SHORT).show()
+                    }
+                    else -> {
+                        Preferencias.pinSeguridad = nuevo
+                        android.widget.Toast.makeText(this, "Contraseña actualizada", android.widget.Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }
+            .setNegativeButton("Cancelar", null)
+            .show()
     }
 
     // =====================================================================

@@ -3,39 +3,35 @@ package com.example.sixsense
 import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
+import android.text.InputFilter
+import android.text.InputType
 import android.view.View
 import android.widget.EditText
+import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.Toast
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.WindowInsetsControllerCompat
 import androidx.core.view.isVisible
 import androidx.core.view.updatePadding
-import androidx.core.widget.doAfterTextChanged
 
-/**
- * Pantalla de bloqueo: PIN de 4 dígitos o contraseña (mínimo 6 caracteres),
- * ambos en esta misma pantalla.
- */
 class PantallaBloqueo : AppCompatActivity() {
 
     private val pin = StringBuilder()
-    private var modoPin = true
 
     private lateinit var tvInstruccion: TextView
     private lateinit var panelPin: View
     private lateinit var panelContrasena: View
     private lateinit var contenedorPuntos: View
-    private lateinit var etContrasena: EditText
     private lateinit var btnDesbloquear: View
-    private lateinit var btnAlternarModo: TextView
+    private lateinit var btnRecuperarContrasena: TextView
     private lateinit var puntos: List<View>
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        // El diseño es claro: íconos oscuros en las barras del sistema
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
@@ -47,29 +43,29 @@ class PantallaBloqueo : AppCompatActivity() {
         panelPin = findViewById(R.id.panelPin)
         panelContrasena = findViewById(R.id.panelContrasena)
         contenedorPuntos = findViewById(R.id.contenedorPuntos)
-        etContrasena = findViewById(R.id.etContrasena)
         btnDesbloquear = findViewById(R.id.btnDesbloquear)
-        btnAlternarModo = findViewById(R.id.btnAlternarModo)
+        btnRecuperarContrasena = findViewById(R.id.btnAlternarModo)
         puntos = listOf(
             findViewById(R.id.punto1), findViewById(R.id.punto2),
             findViewById(R.id.punto3), findViewById(R.id.punto4)
         )
 
-        ajustarBordesDelSistema(findViewById(R.id.raiz))
+        panelPin.isVisible = true
+        panelContrasena.isVisible = false
+        btnRecuperarContrasena.text = "Recuperar contraseña"
 
+        ajustarBordesDelSistema(findViewById(R.id.raiz))
         findViewById<TextView>(R.id.tvSaludo).text = getString(R.string.bloqueo_saludo, NOMBRE_USUARIO)
 
         configurarTeclado()
-        configurarContrasena()
 
-        btnAlternarModo.setOnClickListener { alternarModo() }
+        btnRecuperarContrasena.setOnClickListener { mostrarDialogoActualizarPin() }
         btnDesbloquear.setOnClickListener { desbloquear() }
 
         actualizarPuntos()
         actualizarBoton()
     }
 
-    /** Respeta barra de estado, barra de navegación, notch y teclado. */
     private fun ajustarBordesDelSistema(raiz: View) {
         val baseSuperior = raiz.paddingTop
         val baseInferior = raiz.paddingBottom
@@ -84,8 +80,6 @@ class PantallaBloqueo : AppCompatActivity() {
         }
     }
 
-    // ---------- PIN ----------
-
     private fun configurarTeclado() {
         val teclas = listOf(
             R.id.tecla0, R.id.tecla1, R.id.tecla2, R.id.tecla3, R.id.tecla4,
@@ -97,7 +91,6 @@ class PantallaBloqueo : AppCompatActivity() {
 
         val teclaBorrar = findViewById<View>(R.id.teclaBorrar)
         teclaBorrar.setOnClickListener { borrarUltimoDigito() }
-        // Mantener presionado borra todo el PIN
         teclaBorrar.setOnLongClickListener {
             pin.clear()
             actualizarPuntos()
@@ -113,7 +106,6 @@ class PantallaBloqueo : AppCompatActivity() {
         actualizarBoton()
     }
 
-    /** Borra de derecha a izquierda: 1234 -> 123 -> 12 ... */
     private fun borrarUltimoDigito() {
         if (pin.isEmpty()) return
         pin.deleteCharAt(pin.length - 1)
@@ -127,51 +119,7 @@ class PantallaBloqueo : AppCompatActivity() {
             getString(R.string.bloqueo_pin_descripcion, pin.length, LONGITUD_PIN)
     }
 
-    // ---------- Contraseña ----------
-
-    private fun configurarContrasena() {
-        etContrasena.doAfterTextChanged { actualizarBoton() }
-        etContrasena.setOnEditorActionListener { _, _, _ ->
-            desbloquear()
-            true
-        }
-    }
-
-    private fun alternarModo() {
-        modoPin = !modoPin
-
-        // Al cambiar de método se limpian ambos campos
-        pin.clear()
-        etContrasena.text?.clear()
-
-        panelPin.isVisible = modoPin
-        panelContrasena.isVisible = !modoPin
-        tvInstruccion.setText(
-            if (modoPin) R.string.bloqueo_instruccion_pin else R.string.bloqueo_instruccion_contrasena
-        )
-        btnAlternarModo.setText(
-            if (modoPin) R.string.bloqueo_usar_contrasena else R.string.bloqueo_usar_pin
-        )
-
-        val teclado = WindowInsetsControllerCompat(window, etContrasena)
-        if (modoPin) {
-            etContrasena.clearFocus()
-            teclado.hide(WindowInsetsCompat.Type.ime())
-        } else {
-            etContrasena.requestFocus()
-            teclado.show(WindowInsetsCompat.Type.ime())
-        }
-
-        actualizarPuntos()
-        actualizarBoton()
-    }
-
-    // ---------- Desbloqueo ----------
-
-    /** El botón se ilumina con 4 dígitos (PIN) o 6 o más caracteres (contraseña). */
-    private fun credencialCompleta(): Boolean =
-        if (modoPin) pin.length == LONGITUD_PIN
-        else (etContrasena.text?.length ?: 0) >= LONGITUD_MINIMA_CONTRASENA
+    private fun credencialCompleta(): Boolean = pin.length == LONGITUD_PIN
 
     private fun actualizarBoton() {
         btnDesbloquear.isEnabled = credencialCompleta()
@@ -180,37 +128,64 @@ class PantallaBloqueo : AppCompatActivity() {
     private fun desbloquear() {
         if (!credencialCompleta()) return
 
-        val esValido = if (modoPin) {
-            pin.toString() == Preferencias.obtenerPin(this)
-        } else {
-            etContrasena.text.toString() == Preferencias.obtenerContrasena(this)
-        }
-
-        if (esValido) {
+        if (pin.toString() == Preferencias.pinSeguridad) {
             startActivity(Intent(this, PantallaPrincipal::class.java))
             finish()
         } else {
-            android.widget.Toast.makeText(
-                this,
-                if (modoPin) "PIN incorrecto" else "Contraseña incorrecta",
-                android.widget.Toast.LENGTH_SHORT
-            ).show()
-
-            // Limpia lo ingresado y reinicia puntos/botón usando tus propias funciones
-            if (modoPin) {
-                pin.clear()
-                actualizarPuntos()
-            } else {
-                etContrasena.text?.clear()
-            }
+            Toast.makeText(this, "PIN incorrecto", Toast.LENGTH_SHORT).show()
+            pin.clear()
+            actualizarPuntos()
             actualizarBoton()
         }
     }
 
+    private fun mostrarDialogoActualizarPin() {
+        val layout = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(50, 40, 50, 10)
+        }
+
+        val inputNuevoPin = EditText(this).apply {
+            hint = "Nuevo PIN (4 dígitos)"
+            inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD
+            filters = arrayOf(InputFilter.LengthFilter(LONGITUD_PIN))
+        }
+
+        val inputConfirmarPin = EditText(this).apply {
+            hint = "Confirmar nuevo PIN"
+            inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD
+            filters = arrayOf(InputFilter.LengthFilter(LONGITUD_PIN))
+        }
+
+        layout.addView(inputNuevoPin)
+        layout.addView(inputConfirmarPin)
+
+        AlertDialog.Builder(this)
+            .setTitle("Actualizar contraseña (PIN)")
+            .setView(layout)
+            .setPositiveButton("Actualizar") { _, _ ->
+                val nuevo = inputNuevoPin.text.toString()
+                val confirmar = inputConfirmarPin.text.toString()
+
+                when {
+                    nuevo.length != LONGITUD_PIN -> {
+                        Toast.makeText(this, "El PIN debe tener 4 dígitos", Toast.LENGTH_SHORT).show()
+                    }
+                    nuevo != confirmar -> {
+                        Toast.makeText(this, "Los PIN no coinciden", Toast.LENGTH_SHORT).show()
+                    }
+                    else -> {
+                        Preferencias.pinSeguridad = nuevo
+                        Toast.makeText(this, "PIN actualizado correctamente", Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }
+            .setNegativeButton("Cancelar", null)
+            .show()
+    }
 
     private companion object {
-        const val NOMBRE_USUARIO = "Alex"   // TODO: tomar del usuario registrado
+        const val NOMBRE_USUARIO = "Alex"
         const val LONGITUD_PIN = 4
-        const val LONGITUD_MINIMA_CONTRASENA = 6
     }
 }
