@@ -6,7 +6,7 @@
 
     <string name="cd_user">Usuario</string>
     <string name="user_name">Usuario</string>
-    <string name="user_role">Administrador del sistema</string>
+    <string name="user_password">Toca para cambiar contraseña</string>
 
     <string name="apariencia_title">Apariencia</string>
     <string name="apariencia_subtitle">Selecciona cómo quieres ver la aplicación</string>

@@ -68,9 +68,13 @@
 
             <!-- TARJETA USUARIO -->
             <androidx.cardview.widget.CardView
+                android:id="@+id/cardUsuario"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="16dp"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="?attr/selectableItemBackground"
                 app:cardBackgroundColor="@color/green_dark"
                 app:cardCornerRadius="20dp"
                 app:cardElevation="0dp">
@@ -109,10 +113,17 @@
                             android:id="@+id/tvRolUsuario"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="@string/user_role"
+                            android:text="@string/user_password"
                             android:textColor="@color/green_light_bg"
                             android:textSize="12sp" />
                     </LinearLayout>
+
+                    <ImageView
+                        android:layout_width="24dp"
+                        android:layout_height="24dp"
+                        android:contentDescription="@string/user_password"
+                        android:src="@drawable/ic_chevron_derecha"
+                        app:tint="@color/card_background" />
                 </LinearLayout>
             </androidx.cardview.widget.CardView>
 
